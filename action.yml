@@ -6,11 +6,9 @@ inputs:
     required: false
     default: "3.14"
   drop-months:
-    description: "Drop minor releases older than this many months ago."
+    description: "Drop minor releases older than this many months ago. If not given, the setting in pyproject.toml is used, or else the default of bump-minimum-dependencies."
     required: false
-    default: 24
   cooldown-months:
-    description: "Ensure that there is at least one release this many months old, if possible."
+    description: "Ensure that there is at least one release this many months old, if possible. If not given, the setting in pyproject.toml is used, or else the default of bump-minimum-dependencies."
     required: false
-    default: 12
 
