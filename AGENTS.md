@@ -6,6 +6,9 @@ Command line options override the `[tool.bump-minimum-dependencies]` table, so a
 An input with a default that is always passed would silently override the project's configuration.
 The exceptions are `drop-months` and `cooldown-months` set in the table for specific groups or extras, which override the command line.
 
+`--pyproject-file`, `--dry-run` and `--lock` can't be set in the table, so a workflow can use them only if the action has inputs for them.
+Keep `--lock` off by default, because `uv lock` can run code from the target repository.
+
 The configuration table requires `bump-minimum-dependencies` 0.6.0 or later; earlier versions ignore it.
 Version 0.6.0 also renamed `--skip-core` to `--no-core`, and made failures give nonzero exit codes, which are listed in the CLI's README.
 The CLI needs Python 3.13 or later to run, whatever the target project's `requires-python`.
