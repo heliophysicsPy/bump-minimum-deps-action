@@ -1,14 +1,134 @@
 name: "Bump Minimum Dependencies"
-description: "Bumps the minimum allowed versions of dependencies for a Python package"
+description: "Bump the minimum allowed versions of a Python project's dependencies in pyproject.toml."
+author: "heliophysicsPy"
+branding:
+  icon: "arrow-up-circle"
+  color: "blue"
+
+# Inputs without a default are passed to bump-minimum-dependencies only when set,
+# so that they don't override the [tool.bump-minimum-dependencies] table in
+# pyproject.toml. Boolean inputs add their flag only when "true".
 inputs:
-  python-version:
-    description: "Python version to use."
+  version:
+    description: "Version of bump-minimum-dependencies to run (0.6.0 or later), or 'latest'."
     required: false
-    default: "3.14"
+    default: "0.6.0"
+  working-directory:
+    description: "Directory to run in. Paths in other inputs are relative to it."
+    required: false
+    default: "."
+  pyproject-file:
+    description: "Path to pyproject.toml. Defaults to pyproject.toml in the working directory."
+    required: false
   drop-months:
-    description: "Drop minor releases older than this many months ago. If not given, the setting in pyproject.toml is used, or else the default of bump-minimum-dependencies."
+    description: "Drop minor releases older than this many months ago."
     required: false
   cooldown-months:
-    description: "Ensure that there is at least one release this many months old, if possible. If not given, the setting in pyproject.toml is used, or else the default of bump-minimum-dependencies."
+    description: "Keep at least one minor release this old when possible."
+    required: false
+  only-package:
+    description: "Update only these packages (one per line)."
+    required: false
+  skip-package:
+    description: "Do not update these packages (one per line)."
+    required: false
+  only-extra:
+    description: "Update only these extras (one per line). Implies no-core, no-extras and no-groups."
+    required: false
+  skip-extra:
+    description: "Do not update these extras (one per line)."
+    required: false
+  only-group:
+    description: "Update only these dependency groups (one per line). Implies no-core, no-extras and no-groups."
+    required: false
+  skip-group:
+    description: "Do not update these dependency groups (one per line)."
+    required: false
+  no-config:
+    description: "Ignore the [tool.bump-minimum-dependencies] table in pyproject.toml."
+    required: false
+    default: "false"
+  no-core:
+    description: "Do not update core project dependencies."
+    required: false
+    default: "false"
+  no-extras:
+    description: "Do not update extras, except those given by only-extra."
+    required: false
+    default: "false"
+  no-groups:
+    description: "Do not update dependency groups, except those given by only-group."
+    required: false
+    default: "false"
+  dry-run:
+    description: "Print the uv commands instead of running them."
+    required: false
+    default: "false"
+  lock:
+    description: "Also update uv.lock, if it was up to date before any changes. `uv lock` may run code from the project, so use this only for a project you trust."
+    required: false
+    default: "false"
+  bump-markers:
+    description: "Also update a requirement with markers when it is its package's only requirement in the category."
+    required: false
+    default: "false"
+  require-wheels:
+    description: "Only choose releases with wheels for the lowest Python version allowed by requires-python, on each wheel platform."
+    required: false
+    default: "false"
+  wheel-platform:
+    description: "Platforms to check for wheels with require-wheels (one per line)."
+    required: false
+  free-threaded:
+    description: "With require-wheels, also require wheels for free-threaded CPython."
+    required: false
+    default: "false"
+  verbosity:
+    description: "Logging verbosity: debug, info, warning, error or critical."
     required: false
 
+outputs:
+  changed:
+    description: "'true' if pyproject.toml or uv.lock was changed, otherwise 'false'."
+    value: ${{ steps.bump.outputs.changed }}
+  diff:
+    description: "Unified diff of the changes to pyproject.toml. Changes to uv.lock are left out, because they can be long."
+    value: ${{ steps.bump.outputs.diff }}
+  pr-body:
+    description: "Markdown description of the changes for a pull request, with the pyproject.toml diff and whether uv.lock changed. Empty if nothing changed."
+    value: ${{ steps.bump.outputs.pr-body }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: false
+    - name: Run bump-minimum-dependencies
+      id: bump
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/run.sh"'
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_PYPROJECT_FILE: ${{ inputs.pyproject-file }}
+        INPUT_DROP_MONTHS: ${{ inputs.drop-months }}
+        INPUT_COOLDOWN_MONTHS: ${{ inputs.cooldown-months }}
+        INPUT_ONLY_PACKAGE: ${{ inputs.only-package }}
+        INPUT_SKIP_PACKAGE: ${{ inputs.skip-package }}
+        INPUT_ONLY_EXTRA: ${{ inputs.only-extra }}
+        INPUT_SKIP_EXTRA: ${{ inputs.skip-extra }}
+        INPUT_ONLY_GROUP: ${{ inputs.only-group }}
+        INPUT_SKIP_GROUP: ${{ inputs.skip-group }}
+        INPUT_NO_CONFIG: ${{ inputs.no-config }}
+        INPUT_NO_CORE: ${{ inputs.no-core }}
+        INPUT_NO_EXTRAS: ${{ inputs.no-extras }}
+        INPUT_NO_GROUPS: ${{ inputs.no-groups }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        INPUT_LOCK: ${{ inputs.lock }}
+        INPUT_BUMP_MARKERS: ${{ inputs.bump-markers }}
+        INPUT_REQUIRE_WHEELS: ${{ inputs.require-wheels }}
+        INPUT_WHEEL_PLATFORM: ${{ inputs.wheel-platform }}
+        INPUT_FREE_THREADED: ${{ inputs.free-threaded }}
+        INPUT_VERBOSITY: ${{ inputs.verbosity }}

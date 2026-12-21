@@ -1,0 +1,4 @@
+rules:
+  # zizmor suggests `uses: $/`, which actionlint doesn't accept yet.
+  self-repository:
+    disable: true

@@ -1,0 +1,11 @@
+[project]
+name = "fixture-config"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.20",
+  "packaging>=20",
+]
+
+[tool.bump-minimum-dependencies]
+skip-package = ["packaging"]
