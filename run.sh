@@ -112,14 +112,39 @@ if [[ -n "$diff_text" || "$lock_changed" == true ]]; then
   changed=true
 fi
 
-if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+# Markdown describing the changes, for the job summary and the pr-body output.
+changes_md=""
+if [[ "$changed" == true ]]; then
+  if [[ -n "$diff_text" ]]; then
+    changes_md+=$'```diff\n'"$diff_text"$'```\n'
+  fi
+  if [[ "$lock_changed" == true ]]; then
+    [[ -z "$changes_md" ]] || changes_md+=$'\n'
+    changes_md+="\`${lockfile#./}\` was also updated."$'\n'
+  fi
+fi
+
+pr_body=""
+if [[ "$changed" == true ]]; then
+  # Report the version that ran, which matters when the version input is "latest".
+  ran_version="$(uvx --python 3.14 "$package" --version 2>/dev/null | awk '{print $NF}' || true)"
+  pr_body="Bump the minimum versions of dependencies with [bump-minimum-dependencies](https://github.com/heliophysicsPy/bump-minimum-dependencies)${ran_version:+ $ran_version}."$'\n\n'"$changes_md"
+fi
+
+write_multiline_output() {  # write_multiline_output <name> <value>
+  local delimiter
   delimiter="EOF_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+  echo "$1<<$delimiter"
+  printf '%s' "$2"
+  [[ "$2" == *$'\n' ]] || echo
+  echo "$delimiter"
+}
+
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   {
     echo "changed=$changed"
-    echo "diff<<$delimiter"
-    printf '%s' "$diff_text"
-    [[ -n "$diff_text" ]] || echo
-    echo "$delimiter"
+    write_multiline_output diff "$diff_text"
+    write_multiline_output pr-body "$pr_body"
   } >> "$GITHUB_OUTPUT"
 fi
 
@@ -136,15 +161,7 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
       cat "$tmp/stdout"
       echo '```'
     elif [[ "$changed" == true ]]; then
-      if [[ -n "$diff_text" ]]; then
-        echo '```diff'
-        printf '%s' "$diff_text"
-        echo '```'
-      fi
-      if [[ "$lock_changed" == true ]]; then
-        echo
-        echo "\`${lockfile#./}\` was also updated."
-      fi
+      printf '%s' "$changes_md"
     else
       echo "No minimum versions were bumped."
     fi

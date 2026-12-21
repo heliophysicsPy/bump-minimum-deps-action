@@ -94,6 +94,9 @@ outputs:
   diff:
     description: "Unified diff of the changes to pyproject.toml. Changes to uv.lock are left out, because they can be long."
     value: ${{ steps.bump.outputs.diff }}
+  pr-body:
+    description: "Markdown description of the changes for a pull request, with the pyproject.toml diff and whether uv.lock changed. Empty if nothing changed."
+    value: ${{ steps.bump.outputs.pr-body }}
 
 runs:
   using: "composite"

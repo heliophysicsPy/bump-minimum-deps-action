@@ -34,12 +34,7 @@ jobs:
           branch: bump-minimum-dependencies
           title: Bump minimum versions of dependencies
           commit-message: Bump minimum versions of dependencies
-          body: |
-            Bumped by [bump-minimum-dependencies](https://github.com/heliophysicsPy/bump-minimum-dependencies).
-
-            ```diff
-            ${{ steps.bump.outputs.diff }}
-            ```
+          body: ${{ steps.bump.outputs.pr-body }}
 ```
 
 Pull requests opened with the default `GITHUB_TOKEN` don't trigger other workflows, such as tests. To run CI on them, give `create-pull-request` a `token` from a GitHub App or a fine-grained personal access token.
@@ -98,6 +93,7 @@ See `bump-minimum-dependencies --help` for details.
 |---|---|
 | `changed` | `true` if `pyproject.toml` or `uv.lock` changed, otherwise `false`. Always `false` for a dry run. |
 | `diff` | Unified diff of the changes to `pyproject.toml`. Changes to `uv.lock` are left out, because they can be too long for a pull request body. |
+| `pr-body` | Markdown description of the changes for a pull request: the version of bump-minimum-dependencies used, the `pyproject.toml` diff, and whether `uv.lock` changed. Empty if nothing changed. |
 
 The action also writes the diff, and whether `uv.lock` changed, or for a dry run the `uv add` commands, to the job summary.
 

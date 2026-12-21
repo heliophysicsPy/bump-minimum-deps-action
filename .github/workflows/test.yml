@@ -38,9 +38,13 @@ jobs:
         env:
           CHANGED: ${{ steps.basic.outputs.changed }}
           DIFF: ${{ steps.basic.outputs.diff }}
+          PR_BODY: ${{ steps.basic.outputs.pr-body }}
         run: |
           test "$CHANGED" = true
           grep -q '^-  "numpy>=1.20",' <<< "$DIFF"
+          grep -q '^Bump the minimum versions .*bump-minimum-dependencies) 0\.6\.0\.$' <<< "$PR_BODY"
+          grep -q '^```diff$' <<< "$PR_BODY"
+          grep -q '^-  "numpy>=1.20",' <<< "$PR_BODY"
           if grep -q 'numpy>=1.20' tests/fixtures/basic/pyproject.toml; then exit 1; fi
           git checkout -- tests/fixtures
 
@@ -57,8 +61,10 @@ jobs:
       - name: Check that the dry run changed nothing
         env:
           CHANGED: ${{ steps.dry.outputs.changed }}
+          PR_BODY: ${{ steps.dry.outputs.pr-body }}
         run: |
           test "$CHANGED" = false
+          test -z "$PR_BODY"
           git diff --exit-code -- tests/fixtures
 
       - name: Use the configuration table
@@ -87,10 +93,12 @@ jobs:
         env:
           CHANGED: ${{ steps.lock.outputs.changed }}
           DIFF: ${{ steps.lock.outputs.diff }}
+          PR_BODY: ${{ steps.lock.outputs.pr-body }}
         run: |
           test "$CHANGED" = true
           grep -q 'numpy' <<< "$DIFF"
           if grep -q 'uv.lock' <<< "$DIFF"; then exit 1; fi
+          grep -q '^`uv.lock` was also updated\.$' <<< "$PR_BODY"
           git checkout -- tests/fixtures
           rm tests/fixtures/basic/uv.lock
 

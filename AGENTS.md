@@ -15,7 +15,7 @@ The CLI needs Python 3.13 or later to run, whatever the target project's `requir
 
 ## Structure
 
-`action.yml` is a composite action: it installs uv with `astral-sh/setup-uv` and runs `run.sh`, which builds the CLI arguments, runs `uvx --python 3.14 bump-minimum-dependencies==<version>`, and writes the `changed` and `diff` outputs and the job summary.
+`action.yml` is a composite action: it installs uv with `astral-sh/setup-uv` and runs `run.sh`, which builds the CLI arguments, runs `uvx --python 3.14 bump-minimum-dependencies==<version>`, and writes the `changed`, `diff` and `pr-body` outputs and the job summary.
 
 Every CLI option has a matching input with the same name. To add an input:
 
