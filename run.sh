@@ -92,18 +92,25 @@ echo "Running: uvx --python 3.14 $package ${args[*]+${args[*]}}"
 status=0
 uvx --python 3.14 "$package" ${args[@]+"${args[@]}"} | tee "$tmp/stdout" || status=$?
 
+# The diff covers only pyproject.toml: a uv.lock diff can be too long for a pull
+# request body.
 diff_text=""
-for pair in "pyproject.toml:$pyproject" "uv.lock:$lockfile"; do
-  saved="$tmp/${pair%%:*}"
-  current="${pair#*:}"
-  if [[ -f "$saved" && -f "$current" ]]; then
-    diff_text+="$(diff -u --label "a/$current" --label "b/$current" -- "$saved" "$current" || true)"
-    [[ -n "$diff_text" && "$diff_text" != *$'\n' ]] && diff_text+=$'\n'
+if [[ -f "$tmp/pyproject.toml" && -f "$pyproject" ]]; then
+  diff_text="$(diff -u --label "a/$pyproject" --label "b/$pyproject" -- "$tmp/pyproject.toml" "$pyproject" || true)"
+  if [[ -n "$diff_text" ]]; then
+    diff_text+=$'\n'
   fi
-done
+fi
+
+lock_changed=false
+if [[ -f "$tmp/uv.lock" && -f "$lockfile" ]] && ! cmp -s -- "$tmp/uv.lock" "$lockfile"; then
+  lock_changed=true
+fi
 
 changed=false
-[[ -n "$diff_text" ]] && changed=true
+if [[ -n "$diff_text" || "$lock_changed" == true ]]; then
+  changed=true
+fi
 
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   delimiter="EOF_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
@@ -129,9 +136,15 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
       cat "$tmp/stdout"
       echo '```'
     elif [[ "$changed" == true ]]; then
-      echo '```diff'
-      printf '%s' "$diff_text"
-      echo '```'
+      if [[ -n "$diff_text" ]]; then
+        echo '```diff'
+        printf '%s' "$diff_text"
+        echo '```'
+      fi
+      if [[ "$lock_changed" == true ]]; then
+        echo
+        echo "\`${lockfile#./}\` was also updated."
+      fi
     else
       echo "No minimum versions were bumped."
     fi

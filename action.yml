@@ -92,7 +92,7 @@ outputs:
     description: "'true' if pyproject.toml or uv.lock was changed, otherwise 'false'."
     value: ${{ steps.bump.outputs.changed }}
   diff:
-    description: "Unified diff of the changes to pyproject.toml and uv.lock."
+    description: "Unified diff of the changes to pyproject.toml. Changes to uv.lock are left out, because they can be long."
     value: ${{ steps.bump.outputs.diff }}
 
 runs:

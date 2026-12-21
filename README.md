@@ -97,9 +97,9 @@ See `bump-minimum-dependencies --help` for details.
 | Output | Description |
 |---|---|
 | `changed` | `true` if `pyproject.toml` or `uv.lock` changed, otherwise `false`. Always `false` for a dry run. |
-| `diff` | Unified diff of the changes to `pyproject.toml` and `uv.lock`. |
+| `diff` | Unified diff of the changes to `pyproject.toml`. Changes to `uv.lock` are left out, because they can be too long for a pull request body. |
 
-The action also writes the diff, or for a dry run the `uv add` commands, to the job summary.
+The action also writes the diff, and whether `uv.lock` changed, or for a dry run the `uv add` commands, to the job summary.
 
 ## Requirements
 

@@ -74,6 +74,26 @@ jobs:
           if grep -q 'packaging' <<< "$DIFF"; then exit 1; fi
           git checkout -- tests/fixtures
 
+      - name: Lock the basic fixture
+        working-directory: tests/fixtures/basic
+        run: uv lock
+      - name: Bump minimum versions and update uv.lock
+        id: lock
+        uses: ./
+        with:
+          working-directory: tests/fixtures/basic
+          lock: true
+      - name: Check that uv.lock changed but is left out of the diff
+        env:
+          CHANGED: ${{ steps.lock.outputs.changed }}
+          DIFF: ${{ steps.lock.outputs.diff }}
+        run: |
+          test "$CHANGED" = true
+          grep -q 'numpy' <<< "$DIFF"
+          if grep -q 'uv.lock' <<< "$DIFF"; then exit 1; fi
+          git checkout -- tests/fixtures
+          rm tests/fixtures/basic/uv.lock
+
       - name: Invalid boolean input
         id: bad-bool
         continue-on-error: true
