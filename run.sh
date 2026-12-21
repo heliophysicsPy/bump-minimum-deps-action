@@ -96,7 +96,11 @@ uvx --python 3.14 "$package" ${args[@]+"${args[@]}"} | tee "$tmp/stdout" || stat
 # request body.
 diff_text=""
 if [[ -f "$tmp/pyproject.toml" && -f "$pyproject" ]]; then
-  diff_text="$(diff -u --label "a/$pyproject" --label "b/$pyproject" -- "$tmp/pyproject.toml" "$pyproject" || true)"
+  # Compare without carriage returns: on Windows, the checkout can have CRLF line
+  # endings that uv rewrites as LF, which would make every line differ.
+  tr -d '\r' < "$tmp/pyproject.toml" > "$tmp/pyproject.old"
+  tr -d '\r' < "$pyproject" > "$tmp/pyproject.new"
+  diff_text="$(diff -u --label "a/$pyproject" --label "b/$pyproject" -- "$tmp/pyproject.old" "$tmp/pyproject.new" || true)"
   if [[ -n "$diff_text" ]]; then
     diff_text+=$'\n'
   fi
