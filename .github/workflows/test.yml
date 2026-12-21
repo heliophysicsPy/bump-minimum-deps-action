@@ -1,0 +1,97 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Bump minimum versions
+        id: basic
+        uses: ./
+        with:
+          working-directory: tests/fixtures/basic
+      - name: Check that minimum versions were bumped
+        env:
+          CHANGED: ${{ steps.basic.outputs.changed }}
+          DIFF: ${{ steps.basic.outputs.diff }}
+        run: |
+          test "$CHANGED" = true
+          grep -q '^-  "numpy>=1.20",' <<< "$DIFF"
+          if grep -q 'numpy>=1.20' tests/fixtures/basic/pyproject.toml; then exit 1; fi
+          git checkout -- tests/fixtures
+
+      - name: Dry run with list inputs
+        id: dry
+        uses: ./
+        with:
+          working-directory: tests/fixtures/basic
+          dry-run: true
+          skip-package: |
+            numpy
+
+            requests
+      - name: Check that the dry run changed nothing
+        env:
+          CHANGED: ${{ steps.dry.outputs.changed }}
+        run: |
+          test "$CHANGED" = false
+          git diff --exit-code -- tests/fixtures
+
+      - name: Use the configuration table
+        id: config
+        uses: ./
+        with:
+          working-directory: tests/fixtures/config
+      - name: Check that the table's skip-package was used
+        env:
+          DIFF: ${{ steps.config.outputs.diff }}
+        run: |
+          grep -q 'numpy' <<< "$DIFF"
+          if grep -q 'packaging' <<< "$DIFF"; then exit 1; fi
+          git checkout -- tests/fixtures
+
+      - name: Invalid boolean input
+        id: bad-bool
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: tests/fixtures/basic
+          lock: "yes"
+      - name: Missing pyproject.toml
+        id: missing
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: tests/fixtures/basic
+          pyproject-file: missing.toml
+      - name: Check that invalid inputs fail
+        env:
+          BAD_BOOL: ${{ steps.bad-bool.outcome }}
+          MISSING: ${{ steps.missing.outcome }}
+        run: |
+          test "$BAD_BOOL" = failure
+          test "$MISSING" = failure
