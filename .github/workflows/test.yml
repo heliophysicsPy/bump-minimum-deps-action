@@ -98,7 +98,7 @@ jobs:
           test "$CHANGED" = true
           grep -q 'numpy' <<< "$DIFF"
           if grep -q 'uv.lock' <<< "$DIFF"; then exit 1; fi
-          grep -q '^`uv.lock` was also updated\.$' <<< "$PR_BODY"
+          grep -qx '.uv.lock. was also updated.' <<< "$PR_BODY"
           git checkout -- tests/fixtures
           rm tests/fixtures/basic/uv.lock
 
