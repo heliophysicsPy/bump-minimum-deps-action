@@ -68,6 +68,12 @@ fi
 if [[ "$version" == latest ]]; then
   package="bump-minimum-dependencies@latest"
 else
+  # Earlier versions ignore the configuration table and lack options such as --no-core.
+  if [[ ! "$version" =~ ^([0-9]+)\.([0-9]+)(\.|$) ]] ||
+    (( 10#${BASH_REMATCH[1]} == 0 && 10#${BASH_REMATCH[2]} < 6 )); then
+    echo "::error::Input 'version' must be 'latest' or a version of bump-minimum-dependencies that is 0.6.0 or later, not '$version'."
+    exit 2
+  fi
   package="bump-minimum-dependencies==$version"
 fi
 

@@ -88,10 +88,20 @@ jobs:
         with:
           working-directory: tests/fixtures/basic
           pyproject-file: missing.toml
+      - name: Version older than 0.6.0
+        id: old-version
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: tests/fixtures/basic
+          version: 0.5.2
+          dry-run: true
       - name: Check that invalid inputs fail
         env:
           BAD_BOOL: ${{ steps.bad-bool.outcome }}
           MISSING: ${{ steps.missing.outcome }}
+          OLD_VERSION: ${{ steps.old-version.outcome }}
         run: |
           test "$BAD_BOOL" = failure
           test "$MISSING" = failure
+          test "$OLD_VERSION" = failure

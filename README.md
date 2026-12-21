@@ -67,7 +67,7 @@ List inputs take one value per line.
 
 | Input | Default | Description |
 |---|---|---|
-| `version` | `0.6.0` | Version of bump-minimum-dependencies to run (0.6.0 or later), or `latest`. |
+| `version` | `0.6.0` | Version of bump-minimum-dependencies to run (0.6.0 or later, which is checked), or `latest`. |
 | `working-directory` | `.` | Directory to run in. Paths in other inputs are relative to it. |
 | `pyproject-file` | | Path to `pyproject.toml`. |
 | `drop-months` | | Drop minor releases older than this many months ago. |
